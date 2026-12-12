@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 
 from .core import config
 from .routers import account, health, tts, voices
@@ -25,6 +25,21 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Audio-Seconds", "X-Minutes-Used", "X-Minutes-Left", "X-Lines"],
 )
+
+# The API is not a website: keep every response out of search results
+# (Google had crawled https://api.voicedost.com/).
+@app.middleware("http")
+async def no_index(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    """Tells search engines not to crawl the API."""
+    return PlainTextResponse("User-agent: *\nDisallow: /\n")
+
 
 app.include_router(health.router)
 app.include_router(voices.router)
