@@ -15,6 +15,13 @@ def test_health():
     assert r.json()["status"] == "ok"
 
 
+def test_api_is_kept_out_of_search_results():
+    r = client.get("/robots.txt")
+    assert r.status_code == 200
+    assert "Disallow: /" in r.text
+    assert client.get("/health").headers["X-Robots-Tag"] == "noindex, nofollow"
+
+
 def test_voices_hide_engine_ids():
     r = client.get("/voices")
     assert r.status_code == 200
